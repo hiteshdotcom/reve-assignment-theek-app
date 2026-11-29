@@ -1,0 +1,104 @@
+/* Dukaan Dost design-system tokens (from design/colors_and_type.css), plus a few
+   accessibility adjustments marked "AA" where the original value failed WCAG contrast. */
+
+@font-face {
+  font-family: 'Nunito Sans';
+  src: url('../fonts/NunitoSans-VariableFont_YTLC_opsz_wdth_wght.ttf') format('truetype');
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Exo';
+  src: url('../fonts/Exo-VariableFont_wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Brand */
+  --dd-navy: #180c44;
+  --dd-navy-hover: #2f2457;
+  --dd-navy-dark: #3b2395;
+  --dd-crimson: #e30047;
+  --dd-crimson-dark: #c1002b;
+  --dd-crimson-bg: #ffe2e8;
+
+  /* Neutrals */
+  --dd-ink: #1a1a1a;
+  --dd-graphite-2: #545454; /* secondary text — 7.4:1 on white */
+  --dd-muted: #7f7f7f; /* decorative only; fails AA for text */
+  --dd-hairline: #d3d3d3;
+  --dd-divider: #e3e3e3;
+  --dd-canvas: #f6f6f6;
+  --dd-surface: #ffffff;
+  --dd-lavender: #ebe9f3;
+  --dd-lavender-soft: #f5f4fa;
+  --dd-lavender-dark: #a499c6;
+  --dd-lavender-text: #5d5677; /* AA: darkened from #746D8F */
+
+  /* AA: form-control borders need 3:1 against white (WCAG 1.4.11); #D3D3D3 is 1.5:1. */
+  --dd-control-border: #8a8a8a;
+
+  /* Semantic (text colours darkened where the DS value fails 4.5:1 on its tint) */
+  --dd-success: #099b30;
+  --dd-success-text: #05631f; /* AA */
+  --dd-success-bg: #e4ffec;
+  --dd-success-border: #5fd87f;
+  --dd-warning-text: #7a5300; /* AA */
+  --dd-warning-bg: #fff6e2;
+  --dd-warning-border: #fcc13e;
+  --dd-error: #c10000;
+  --dd-error-bg: #ffe2e2;
+  --dd-error-border: #ff2929;
+  --dd-info: #2859c5;
+  --dd-info-bg: #e7eeff;
+  --dd-info-border: #8fbffa;
+
+  /* Type */
+  --dd-font-body: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --dd-font-display: 'Exo', 'Nunito Sans', sans-serif;
+
+  /* Radii */
+  --dd-radius-sm: 4px;
+  --dd-radius: 8px;
+  --dd-radius-md: 12px;
+  --dd-radius-lg: 16px;
+  --dd-radius-full: 9999px;
+
+  /* Shadows (restrained, two-tier) */
+  --dd-shadow-btn: 0 4px 10px 0 #d3d3d3;
+  --dd-shadow-outline: 0 1px 2px 0 rgba(0, 0, 0, 0.2);
+  --dd-shadow-popover: 0 4px 12px 0 rgba(0, 0, 0, 0.08);
+  --dd-shadow-card: 0 1px 3px 0 rgba(24, 12, 68, 0.06);
+  --dd-shadow-raised: 0 8px 24px -8px rgba(24, 12, 68, 0.18);
+
+  /* Spacing (4px base) */
+  --dd-space-1: 4px;
+  --dd-space-2: 8px;
+  --dd-space-3: 12px;
+  --dd-space-4: 16px;
+  --dd-space-5: 20px;
+  --dd-space-6: 24px;
+  --dd-space-8: 32px;
+  --dd-space-10: 40px;
+  --dd-space-12: 48px;
+
+  /* Motion */
+  --dd-ease: cubic-bezier(0.2, 0, 0.2, 1);
+  --dd-dur-fast: 150ms;
+  --dd-dur: 200ms;
+  --dd-dur-slow: 300ms;
+
+  /* Focus: crimson ring, visible on white, lavender and navy */
+  --focus-ring: 0 0 0 2px var(--dd-surface), 0 0 0 5px var(--dd-crimson);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dd-dur-fast: 0ms;
+    --dd-dur: 0ms;
+    --dd-dur-slow: 0ms;
+  }
+}
