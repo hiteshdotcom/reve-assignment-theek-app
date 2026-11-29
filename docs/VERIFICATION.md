@@ -50,6 +50,8 @@ npm run test:e2e         # 25 scenarios × phone + desktop
 - **Test 1:** two customers book the same appointment at the same instant. Result: HTTP 201 for one, HTTP 409 `slot_unavailable` with 3 alternatives for the other, and the slot is no longer listed as open.
 - **Test 2:** one customer's submission is double-clicked and then retried with the same Idempotency-Key. Result: one 201 and two 200 `replayed=true`, all with the same reference and private link. Reusing that key for a different slot returns 422 `idempotency_key_reused`.
 
+**Video:** [`recordings/3-verification-concurrency-and-retry.mp4`](recordings/3-verification-concurrency-and-retry.mp4) shows this test running against the server. It is a manually recorded run.
+
 The script exits 0 only if both checks pass. It changes data, so run `npm run db:reset` afterwards. This is a scripted check you run by hand; the test suites above provide the automated evidence.
 
 Last run: **20/20 API tests passed. E2E: 48 passed, 2 skipped** (keyboard-only tests run on desktop only). A fresh copy of the project (no node_modules, .env, DB or build) also passed `npm ci`, `npm run setup`, `npm test`, `npm run build` and `npm start`.

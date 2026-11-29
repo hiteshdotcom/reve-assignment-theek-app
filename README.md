@@ -9,10 +9,10 @@ A small, full-stack booking journey for a fictional phone & laptop repair shop. 
 
 - **Walkthrough video 1 (Loom):** https://www.loom.com/share/3e34a0d5ecb24e328d1d34e12cff99de
 - **Walkthrough video 2 (Loom):** https://www.loom.com/share/bbc983dcb7d5430198521c58e6c00574
-- **Demo walkthrough (MP4 in this repo):** [`docs/recordings/demo-walkthrough.mp4`](docs/recordings/demo-walkthrough.mp4)
 - **Scripted phone-width recordings (Playwright, 390 px):**
   - [`docs/recordings/1-happy-path-and-persistence.webm`](docs/recordings/1-happy-path-and-persistence.webm): book, reload the private link, cancel, slot released.
   - [`docs/recordings/2-conflict-and-retry-recovery.webm`](docs/recordings/2-conflict-and-retry-recovery.webm): final slot taken mid-booking, one-tap alternative, dropped connection and safe retry.
+- **Verification test video (MP4):** [`docs/recordings/3-verification-concurrency-and-retry.mp4`](docs/recordings/3-verification-concurrency-and-retry.mp4). Two API requests hit the server for the same slot at the same time, and the server lets exactly one succeed. It also shows how a retried submission is handled. See [`docs/VERIFICATION.md`](docs/VERIFICATION.md).
 
 ## Commands
 
@@ -41,7 +41,7 @@ The seeded appointments are relative to the day you seed. If they have expired, 
 | Source, lockfile, `.env.example` | this folder |
 | Screen recordings | Loom walkthroughs and MP4 under [Demo videos](#demo-videos); scripted phone-width recordings in `docs/recordings/` |
 | Screenshots | `docs/screenshots/` |
-| Verification note (simultaneous requests and retried submission) | [`docs/VERIFICATION.md`](docs/VERIFICATION.md) |
+| Verification note (simultaneous requests and retried submission) | [`docs/VERIFICATION.md`](docs/VERIFICATION.md), with test video [`docs/recordings/3-verification-concurrency-and-retry.mp4`](docs/recordings/3-verification-concurrency-and-retry.mp4) |
 | Requirement-by-requirement checklist | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) |
 
 ## Assumptions
