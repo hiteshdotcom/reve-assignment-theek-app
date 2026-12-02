@@ -34,6 +34,14 @@ npm run typecheck
 
 The seeded appointments are relative to the day you seed. If they have expired, run `npm run db:reset`.
 
+## Deploying (Render)
+
+`render.yaml` is a Render Blueprint. In the Render dashboard, choose **New → Blueprint**, then pick this repo and branch. Render creates one Node 24 web service with a **1 GB persistent disk** at `/var/data`, which holds the SQLite file (`DB_PATH=/var/data/theek.db`). It also generates `APP_SECRET` once, and the secret survives later deploys. The service builds with `npm ci --include=dev && npm run build`, starts with `npm start`, and is health-checked at `/api/health`. On the first start it seeds 6 appointments.
+
+- **Why not Vercel:** serverless functions can't keep a SQLite file. Bookings would vanish on cold starts, and separate instances would each hold their own database, which breaks the one-booking-per-slot guarantee.
+- **Why a paid plan:** the persistent disk needs a paid Render instance (`starter`). On the free plan the disk is wiped on every restart.
+- **Why one instance:** keep the service at one instance. SQLite with WAL is the right fit for one server; scaling out means moving to Postgres first.
+
 ## Deliverables
 
 | Item | Where |
