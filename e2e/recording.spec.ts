@@ -29,7 +29,7 @@ test('1 — happy path, reload shows the saved booking, cancel releases the slot
   await resetDb(request);
   const [, second] = await slotsApi(request);
 
-  await page.goto('/');
+  await page.goto('/book');
   await pause(page, 1500);
   await shot(page, 'phone-01-services');
   await page.mouse.wheel(0, 300);
@@ -81,7 +81,7 @@ test('2 — error and recovery: final slot taken mid-booking, then a dropped con
   for (const s of slots.slice(0, 4)) await bookViaApi(request, s.id, 'Earlier Customer');
   const target = slots[4];
 
-  await page.goto('/');
+  await page.goto('/book');
   await pause(page, 1200);
   await chooseService(page, 'laptop-diagnosis');
   await pause(page, 1200);
@@ -127,7 +127,7 @@ test('3 — desktop screenshots', async ({ browser, request }) => {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, timezoneId: 'Asia/Kolkata', baseURL: 'http://localhost:4173' });
   const page = await ctx.newPage();
   const [first] = await slotsApi(request);
-  await page.goto('/');
+  await page.goto('/book');
   await page.getByTestId('service-phone-diagnosis').waitFor();
   await pause(page, 600);
   await page.screenshot({ path: 'docs/screenshots/desktop-01-start.png' });

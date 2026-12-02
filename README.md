@@ -26,7 +26,7 @@ npm run seed           # seed only if there are no appointments yet (the "first 
 npm run db:reset       # wipe bookings and appointments, then seed 6 fresh ones from tomorrow
 npm test               # API and invariant tests (node:test), 20 tests
 npx playwright install chromium   # once, before the e2e tests
-npm run test:e2e       # 25 browser scenarios at phone (390 px) and desktop (1366 px) widths, incl. axe accessibility scan
+npm run test:e2e       # 43 browser scenarios (incl. 18 for the home page) at phone (390 px) and desktop (1366 px) widths, incl. axe accessibility scan
 npm run verify:live    # live check against a running server: simultaneous requests for one slot + retried submission
 npm run record         # re-records docs/recordings/*.webm and docs/screenshots/*.png
 npm run typecheck
@@ -52,6 +52,18 @@ The seeded appointments are relative to the day you seed. If they have expired, 
 - **Cancelling twice is not an error.** A second cancel returns the cancelled booking with `changed: false`.
 - **The shop details are fictional:** "Theek Repair Studio", an address on "Example Lane", and `@example.test` emails in the tests.
 - **Fees are shown as diagnosis fees, paid at the shop.** The copy says plainly that the fee is not a repair quote.
+
+## Pages
+
+| Route | What it is |
+|---|---|
+| `/` | **Home page.** Shows a live "next open time" pill, a card of the soonest open times (tap one to book it), symptom tiles ("Won't charge", "Overheating" and so on) that choose the right diagnosis, colourful service cards, a three-day availability calendar, how it works, promises, an FAQ and a final call to action. Every live block has loading, empty and error states. |
+| `/book` | The booking flow. It accepts deep links from the home page: `?service=phone-diagnosis` and/or `?slot=3` pre-fill the choice. The URL is tidied back to `/book`, and unknown values fall back to the normal flow. |
+| `/b/:token` | The private booking page. It adds an opt-in **Save on this device** control. |
+
+**Save on this device (opt-in).** On the booking page, the customer can save the booking to `localStorage`. The home page then lists it under *Your bookings*, with the status fetched live from the server (Confirmed, Cancelled, Passed, or *Link no longer works*), an **Open** link and a **Remove** button. It is off by default, because the private link grants access. The copy tells people to skip it on a shared computer. Removing it only clears this device; the booking itself is unchanged.
+
+The home page's extra colours (violet, teal, amber, sky and others) extend the navy and crimson palette. Text on tinted backgrounds uses each colour's dark shade, so it passes WCAG AA, and decorative motion stops under `prefers-reduced-motion`. That motion includes the rotating headline, floating icons, scroll-reveal sections, sliding time rows, the reading-progress bar and the live pulse. Only composited properties (transform, translate, opacity) are animated, so the page stays smooth.
 
 ## Three key product and design decisions
 

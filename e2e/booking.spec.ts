@@ -6,7 +6,7 @@ test.beforeEach(async ({ request }) => {
 });
 
 test('happy path: book → reload private link → cancel → slot released for others', async ({ page, request }) => {
-  await page.goto('/');
+  await page.goto('/book');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Book a repair check');
 
   // Prices and durations are visible before anything else is asked.
@@ -52,7 +52,7 @@ test('happy path: book → reload private link → cancel → slot released for 
   await expect(again.getByTestId('booking-status')).toContainText('Booking cancelled');
 
   // The appointment is bookable again for someone else.
-  await again.goto('/');
+  await again.goto('/book');
   await chooseService(again);
   await expect(again.getByTestId(`slot-${first.id}`)).toBeEnabled();
   expect(await stats(request)).toEqual({ bookings: 1, confirmed: 0 });
@@ -62,7 +62,7 @@ test('slot conflict: the loser keeps their details and books an alternative in o
   const slots = await slotsApi(request);
   const last = slots[slots.length - 1];
 
-  await page.goto('/');
+  await page.goto('/book');
   await chooseService(page);
   await chooseSlot(page, last.id);
   await fillDetails(page, 'Ravi Kumar', 'ravi.kumar@example.test');
@@ -93,7 +93,7 @@ test('slot conflict: the loser keeps their details and books an alternative in o
 
 test('validation: errors are announced, linked to their fields, and focus the first problem', async ({ page, request }) => {
   const [first] = await slotsApi(request);
-  await page.goto('/');
+  await page.goto('/book');
   await chooseService(page);
   await chooseSlot(page, first.id);
 
@@ -134,7 +134,7 @@ test('lost response: “Try again” returns the same booking instead of creatin
     await route.continue();
   });
 
-  await page.goto('/');
+  await page.goto('/book');
   await chooseService(page);
   await chooseSlot(page, first.id);
   await fillDetails(page);
@@ -158,7 +158,7 @@ test('double-click on confirm creates exactly one booking', async ({ page, reque
     await new Promise((r) => setTimeout(r, 400));
     await route.continue();
   });
-  await page.goto('/');
+  await page.goto('/book');
   await chooseService(page);
   await chooseSlot(page, first.id);
   await fillDetails(page);
@@ -169,7 +169,7 @@ test('double-click on confirm creates exactly one booking', async ({ page, reque
 
 test('no availability: a clear empty state with a way to check again', async ({ page, request }) => {
   for (const s of await slotsApi(request)) expect((await bookViaApi(request, s.id)).status()).toBe(201);
-  await page.goto('/');
+  await page.goto('/book');
   await chooseService(page);
   await expect(page.getByText('No open times right now')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Check again' })).toBeVisible();
@@ -182,7 +182,7 @@ test('server error while loading: retry recovers without a page reload', async (
     if (failures-- > 0) return route.fulfill({ status: 500, json: { error: 'server_error' } });
     return route.continue();
   });
-  await page.goto('/');
+  await page.goto('/book');
   await expect(page.getByText('We couldn’t load the repair options')).toBeVisible();
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByTestId('service-phone-diagnosis')).toBeVisible();
@@ -194,13 +194,14 @@ test('a wrong or guessed link shows a helpful not-found state, not customer data
   await page.goto('/b/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
   await expect(page.getByText('This link doesn’t match a booking')).toBeVisible();
   await page.getByRole('button', { name: 'Book a repair' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/book$/);
+  await expect(page.getByTestId('service-phone-diagnosis')).toBeVisible();
 });
 
 test('keyboard only: the whole booking can be completed without a mouse', async ({ page, request, isMobile }) => {
   test.skip(isMobile, 'keyboard path is checked on the desktop project');
   const [first] = await slotsApi(request);
-  await page.goto('/');
+  await page.goto('/book');
   await page.getByTestId('service-phone-diagnosis').waitFor();
 
   await page.keyboard.press('Tab'); // skip link
@@ -229,7 +230,7 @@ test('visitors outside India see their local time next to shop time', async ({ b
   const ctx = await browser.newContext({ timezoneId: 'Europe/London', baseURL: 'http://localhost:4173' });
   const page = await ctx.newPage();
   const [first] = await slotsApi(request);
-  await page.goto('/');
+  await page.goto('/book');
   await chooseService(page);
   await expect(page.getByText('Your device isn’t on India time')).toBeVisible();
   await expect(page.getByText(/All times are shop time \(IST\)/)).toBeVisible();
@@ -239,7 +240,7 @@ test('visitors outside India see their local time next to shop time', async ({ b
 
 test('a refresh mid-booking keeps the chosen service, time and typed details', async ({ page, request }) => {
   const [first] = await slotsApi(request);
-  await page.goto('/');
+  await page.goto('/book');
   await chooseService(page);
   await chooseSlot(page, first.id);
   await fillDetails(page, 'Kabir Shah', 'kabir@example.test');

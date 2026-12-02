@@ -25,8 +25,23 @@ function nearestOpen(slots: Slot[], pivot: Slot | undefined, excludeId?: number,
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 
+/** Deep links from the home page: /book?service=phone-diagnosis and/or /book?slot=3 pre-fill the draft. */
+function readDeepLink(): { serviceId?: string; slotId?: number } | null {
+  const q = new URLSearchParams(window.location.search);
+  const serviceId = q.get('service') ?? undefined;
+  const slotNum = Number(q.get('slot'));
+  const slotId = Number.isInteger(slotNum) && slotNum > 0 ? slotNum : undefined;
+  return serviceId || slotId ? { serviceId, slotId } : null;
+}
+
 export function BookPage() {
-  const draft = useMemo(loadDraft, []);
+  const deepLink = useMemo(readDeepLink, []);
+  const draft = useMemo(() => {
+    const d = loadDraft();
+    if (!deepLink) return d;
+    // A fresh choice on the home page wins over an older draft; typed name and email are kept.
+    return { ...d, serviceId: deepLink.serviceId ?? d.serviceId, slotId: deepLink.slotId ?? d.slotId };
+  }, [deepLink]);
   const [services, setServices] = useState<Load<Service[]>>({ state: 'loading' });
   const [slots, setSlots] = useState<Load<Slot[]>>({ state: 'loading' });
   const [refreshing, setRefreshing] = useState(false);
@@ -86,6 +101,23 @@ export function BookPage() {
       if (step === 'details') setStep('time');
     }
   }, [slots]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Tidy the address bar once the deep link is applied, and bring the customer to the step they're on.
+  useEffect(() => {
+    if (!deepLink) return;
+    window.history.replaceState(window.history.state, '', '/book');
+    const id = requestAnimationFrame(() => focusAndReveal(headingRefs[step].current));
+    return () => cancelAnimationFrame(id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A deep link may name a service that doesn't exist — fall back to choosing one.
+  useEffect(() => {
+    if (services.state !== 'ready' || serviceId === undefined) return;
+    if (!services.data.some((s) => s.id === serviceId)) {
+      setServiceId(undefined);
+      setStep('service');
+    }
+  }, [services]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     saveDraft({ serviceId, slotId, name, email });

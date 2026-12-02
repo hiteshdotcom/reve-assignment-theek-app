@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-/** Two routes don't need a router library: "/" and "/b/:token". */
+/** Three routes don’t need a router library: "/" (home), "/book" and "/b/:token". */
 export function usePath(): string {
   const [path, setPath] = useState(() => window.location.pathname);
   useEffect(() => {

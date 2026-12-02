@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, CalendarPlus, CircleCheck, CircleX, Clock3, Copy, Check, LinkIcon, Lock, RefreshCw, SearchX, TriangleAlert,
+  ArrowLeft, Bookmark, BookmarkCheck, CalendarPlus, CircleCheck, CircleX, Clock3, Copy, Check, LinkIcon, Lock, RefreshCw,
+  SearchX, TriangleAlert,
 } from 'lucide-react';
+import { forgetBooking, saveBooking, useSaved } from '../saved.ts';
 import { ApiError, api, type Booking } from '../api.ts';
 import { SHOP, fmtDayLong, fmtRange, fmtTime, formatINR, localTimeHint, relativeDay } from '../format.ts';
 import { navigate } from '../router.ts';
@@ -56,11 +58,11 @@ export function ManagePage({ token }: { token: string }) {
       <p style={{ marginBottom: 16 }}>
         <a
           className="btn btn--text"
-          href="/"
+          href="/book"
           style={{ paddingLeft: 0 }}
           onClick={(e) => {
             e.preventDefault();
-            navigate('/');
+            navigate('/book');
           }}
         >
           <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" /> Book another repair
@@ -88,7 +90,7 @@ export function ManagePage({ token }: { token: string }) {
               you saved it, or check the calendar entry you added. If you can’t find it, you can book again.
             </>
           }
-          action={<button type="button" className="btn btn--primary" onClick={() => navigate('/')}>Book a repair</button>}
+          action={<button type="button" className="btn btn--primary" onClick={() => navigate('/book')}>Book a repair</button>}
         />
       )}
       {view.state === 'error' && (
@@ -190,7 +192,7 @@ function BookingDetails({
               <li><span><strong>Get a written quote.</strong>After the {b.durationMin}-minute check, you pay the {formatINR(b.pricePaise)} fee and decide on the repair. Nothing is fixed without your OK.</span></li>
             </ol>
           </section>
-          <KeepLink booking={b} manageUrl={manageUrl} />
+          <KeepLink booking={b} manageUrl={manageUrl} token={token} />
           <CancelZone booking={b} token={token} onCancelled={onChange} headingRef={headingRef} />
         </>
       )}
@@ -199,7 +201,7 @@ function BookingDetails({
         <section className="card section" aria-labelledby="rebook-heading">
           <h2 className="section__title" id="rebook-heading">Still need a repair?</h2>
           <p style={{ color: 'var(--dd-graphite-2)', marginBottom: 16 }}>Book a new time whenever you’re ready — it takes under a minute.</p>
-          <button type="button" className="btn btn--primary" onClick={() => navigate('/')}>Book a new time</button>
+          <button type="button" className="btn btn--primary" onClick={() => navigate('/book')}>Book a new time</button>
         </section>
       )}
     </>
@@ -216,9 +218,10 @@ function AnimatedCheck() {
 }
 
 /** The one small interaction: make the private link impossible to lose. */
-function KeepLink({ booking, manageUrl }: { booking: Booking; manageUrl: string }) {
+function KeepLink({ booking, manageUrl, token }: { booking: Booking; manageUrl: string; token: string }) {
   const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [added, setAdded] = useState(false);
+  const isSaved = useSaved().some((s) => s.token === token);
 
   async function copy() {
     try {
@@ -259,7 +262,41 @@ function KeepLink({ booking, manageUrl }: { booking: Booking; manageUrl: string 
             {added ? <Check {...ICON} className="copied" aria-hidden="true" /> : <CalendarPlus {...ICON} aria-hidden="true" />}
             {added ? 'Calendar file saved' : 'Add to calendar'}
           </button>
+          {!isSaved && (
+            <button
+              type="button"
+              className="btn btn--outline"
+              data-testid="save-device"
+              onClick={() => {
+                saveBooking(token, booking);
+                announce('Saved on this device. You’ll find it on the home page.');
+              }}
+            >
+              <Bookmark {...ICON} aria-hidden="true" /> Save on this device
+            </button>
+          )}
         </div>
+        {isSaved ? (
+          <p className="saved-note" data-testid="saved-note">
+            <BookmarkCheck size={18} strokeWidth={2} aria-hidden="true" />
+            <span><strong>Saved on this device.</strong> It’s listed on the home page of this browser.</span>
+            <button
+              type="button"
+              className="btn btn--text btn--sm"
+              aria-label="Remove from this device"
+              onClick={() => {
+                forgetBooking(token);
+                announce('Removed from this device. The booking itself is unchanged.');
+              }}
+            >
+              Remove
+            </button>
+          </p>
+        ) : (
+          <p className="field__hint keeper__note">
+            Saving lists this booking on the home page of this browser. Skip it on a shared computer.
+          </p>
+        )}
         {copied === 'failed' && (
           <p className="field__hint" role="status">
             <LinkIcon size={14} aria-hidden="true" /> Couldn’t copy automatically — bookmark this page or copy the address bar.

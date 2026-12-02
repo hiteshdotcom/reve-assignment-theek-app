@@ -26,7 +26,7 @@ test('final available slot: the race loser keeps their details and is told nothi
   for (const s of slots.slice(0, -1)) await bookViaApi(request, s.id);
   const finalSlot = slots[slots.length - 1];
 
-  await page.goto('/');
+  await page.goto('/book');
   await chooseService(page);
   await expect(page.getByText('1 of 6 times open')).toBeVisible();
   await chooseSlot(page, finalSlot.id);
@@ -51,7 +51,7 @@ test('final available slot: the race loser keeps their details and is told nothi
 
 test('a time taken while the customer is typing is flagged before they submit', async ({ page, request }) => {
   const [first] = await slotsApi(request);
-  await page.goto('/');
+  await page.goto('/book');
   await chooseService(page);
   await chooseSlot(page, first.id);
   await fillDetails(page);
@@ -73,7 +73,7 @@ test('server error (500) on submit: clear message, details kept, retry succeeds 
     }
     return route.continue();
   });
-  await page.goto('/');
+  await page.goto('/book');
   await chooseService(page);
   await chooseSlot(page, first.id);
   await fillDetails(page);
@@ -90,7 +90,7 @@ test('server error (500) on submit: clear message, details kept, retry succeeds 
 test('slots fail to load: error state, retry recovers', async ({ page }) => {
   let failures = 1;
   await page.route('**/api/slots', (route) => (failures-- > 0 ? route.fulfill({ status: 503, body: 'down' }) : route.continue()));
-  await page.goto('/');
+  await page.goto('/book');
   await chooseService(page);
   await expect(page.getByText('We couldn’t load open times')).toBeVisible();
   await page.getByRole('button', { name: 'Try again' }).click();
@@ -102,7 +102,7 @@ test('loading states are shown while data is on its way', async ({ page }) => {
     await new Promise((r) => setTimeout(r, 800));
     await route.continue();
   });
-  await page.goto('/');
+  await page.goto('/book');
   await expect(page.getByLabel('Loading repair options')).toBeVisible();
   await expect(page.getByTestId('service-phone-diagnosis')).toBeVisible();
 });
@@ -148,14 +148,14 @@ test('past appointment: shown as passed, no cancel button, API refuses cancellat
   const cancel = await request.post(`/api/bookings/${res.token}/cancel`);
   expect(cancel.status()).toBe(409);
   // A started slot is no longer offered to new customers.
-  await page.goto('/');
+  await page.goto('/book');
   await chooseService(page);
   await expect(page.getByTestId(`slot-${first.id}`)).toHaveCount(0);
 });
 
 test('changing the service after choosing a time keeps the time', async ({ page, request }) => {
   const [first] = await slotsApi(request);
-  await page.goto('/');
+  await page.goto('/book');
   await chooseService(page, 'phone-diagnosis');
   await chooseSlot(page, first.id);
   await page.getByRole('button', { name: 'Change repair service' }).click();
@@ -170,7 +170,7 @@ test('changing the service after choosing a time keeps the time', async ({ page,
 
 test('accessibility scan (axe, WCAG 2.2 AA) across every main state', async ({ page, request }) => {
   const slots = await slotsApi(request);
-  await page.goto('/');
+  await page.goto('/book');
   await page.getByTestId('service-phone-diagnosis').waitFor();
   await axe(page, 'services');
   await chooseService(page);
@@ -197,7 +197,7 @@ test('accessibility scan (axe, WCAG 2.2 AA) across every main state', async ({ p
   await expect(page.getByText('This link doesn’t match a booking')).toBeVisible();
   await axe(page, 'not found');
   for (const s of slots.slice(1)) await bookViaApi(request, s.id);
-  await page.goto('/');
+  await page.goto('/book');
   await chooseService(page);
   await expect(page.getByText('No open times right now')).toBeVisible();
   await axe(page, 'no availability');
@@ -205,7 +205,7 @@ test('accessibility scan (axe, WCAG 2.2 AA) across every main state', async ({ p
 
 test('keyboard focus is clearly visible', async ({ page, isMobile }) => {
   test.skip(isMobile, 'keyboard checked on desktop');
-  await page.goto('/');
+  await page.goto('/book');
   await page.getByTestId('service-phone-diagnosis').waitFor();
   await page.getByTestId('service-phone-diagnosis').focus();
   await page.keyboard.press('Shift+Tab');
@@ -220,7 +220,7 @@ test('reduced motion: animations are switched off', async ({ browser, request })
   const ctx = await browser.newContext({ reducedMotion: 'reduce', baseURL: 'http://localhost:4173', timezoneId: 'Asia/Kolkata' });
   const page = await ctx.newPage();
   const [first] = await slotsApi(request);
-  await page.goto('/');
+  await page.goto('/book');
   await chooseService(page);
   const anim = await page.locator('.step--active .step__body').evaluate((el) => getComputedStyle(el).animationName);
   expect(anim).toBe('none');
@@ -232,7 +232,7 @@ test('small phones (320 px): no horizontal scrolling in any step', async ({ brow
   const ctx = await browser.newContext({ viewport: { width: 320, height: 640 }, baseURL: 'http://localhost:4173', timezoneId: 'Asia/Kolkata' });
   const page = await ctx.newPage();
   const [first] = await slotsApi(request);
-  await page.goto('/');
+  await page.goto('/book');
   await page.getByTestId('service-phone-diagnosis').waitFor();
   await noHorizontalScroll(page, 'services');
   await chooseService(page);
