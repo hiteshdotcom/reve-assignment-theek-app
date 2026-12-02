@@ -1,11 +1,16 @@
-# Render Blueprint: one Node web service with a persistent disk for the SQLite database.
+# Render Blueprint: one free Node web service.
 # Render dashboard → New → Blueprint → pick this repo and branch. Everything below is created for you.
+#
+# Free plan trade-offs:
+# - No persistent disk: the SQLite file lives on the instance's own disk, so bookings are wiped
+#   on every redeploy or restart, and fresh appointments are seeded on each start.
+# - The service sleeps after ~15 min without traffic; the first visit after that takes ~1 min.
+# For real persistence: plan: starter, plus a disk (mountPath /var/data) and DB_PATH=/var/data/theek.db.
 services:
   - type: web
     name: theek-repair-booking
     runtime: node
-    # A persistent disk needs a paid instance; the free plan has no disk, so bookings would be lost on restart.
-    plan: starter
+    plan: free
     region: singapore
     # devDependencies (Vite, TypeScript) are needed for the build, so install everything.
     buildCommand: npm ci --include=dev && npm run build
@@ -15,13 +20,6 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
-      # Absolute path on the persistent disk below, so bookings survive deploys and restarts.
-      - key: DB_PATH
-        value: /var/data/theek.db
       # Random 32+ character secret, generated once by Render and kept across deploys.
       - key: APP_SECRET
         generateValue: true
-    disk:
-      name: theek-data
-      mountPath: /var/data
-      sizeGB: 1

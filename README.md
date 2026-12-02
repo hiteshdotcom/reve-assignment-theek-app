@@ -36,11 +36,12 @@ The seeded appointments are relative to the day you seed. If they have expired, 
 
 ## Deploying (Render)
 
-`render.yaml` is a Render Blueprint. In the Render dashboard, choose **New → Blueprint**, then pick this repo and branch. Render creates one Node 24 web service with a **1 GB persistent disk** at `/var/data`, which holds the SQLite file (`DB_PATH=/var/data/theek.db`). It also generates `APP_SECRET` once, and the secret survives later deploys. The service builds with `npm ci --include=dev && npm run build`, starts with `npm start`, and is health-checked at `/api/health`. On the first start it seeds 6 appointments.
+`render.yaml` is a Render Blueprint for a **free** Node 24 web service. In the Render dashboard, choose **New → Blueprint**, then pick this repo and branch. The service builds with `npm ci --include=dev && npm run build`, starts with `npm start`, and is health-checked at `/api/health`. Render generates `APP_SECRET` once, and it survives later deploys.
 
-- **Why not Vercel:** serverless functions can't keep a SQLite file. Bookings would vanish on cold starts, and separate instances would each hold their own database, which breaks the one-booking-per-slot guarantee.
-- **Why a paid plan:** the persistent disk needs a paid Render instance (`starter`). On the free plan the disk is wiped on every restart.
-- **Why one instance:** keep the service at one instance. SQLite with WAL is the right fit for one server; scaling out means moving to Postgres first.
+- **Free-plan limits:** there is no persistent disk. The SQLite file is wiped on every redeploy or restart, and each start seeds 6 fresh appointments, so it suits a demo but not real bookings. The service also sleeps after about 15 idle minutes, and the next visit takes around a minute to wake it.
+- **For real persistence:** switch to `plan: starter` and add a disk at `/var/data` with `DB_PATH=/var/data/theek.db`. The notes in `render.yaml` show how.
+- **Why not Vercel:** serverless functions can't keep a SQLite file, and separate instances would each hold their own database, which breaks the one-booking-per-slot guarantee.
+- **Why one instance:** SQLite with WAL is the right fit for one server. Scaling out means moving to Postgres first.
 
 ## Deliverables
 
