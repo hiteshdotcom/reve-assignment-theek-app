@@ -911,10 +911,10 @@ a.atime:hover .atime__go {
    and `scale`, not `transform`, so hover lifts on the same elements keep working. */
 .home--reveal [data-reveal]:not(.is-in) { opacity: 0; }
 .home--reveal [data-reveal].is-in {
-  animation: reveal 700ms var(--dd-ease) both;
+  animation: home-reveal 700ms var(--dd-ease) both;
   animation-delay: calc(var(--i, 0) * 90ms);
 }
-@keyframes reveal {
+@keyframes home-reveal {
   from { opacity: 0; translate: 0 28px; scale: 0.97; }
   to { opacity: 1; translate: 0 0; scale: 1; }
 }

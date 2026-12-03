@@ -54,7 +54,7 @@ export function ManagePage({ token }: { token: string }) {
   }, [view]);
 
   return (
-    <main id="main" className="page page--narrow">
+    <main id="main" className="page page--narrow manage">
       <p style={{ marginBottom: 16 }}>
         <a
           className="btn btn--text"
@@ -144,6 +144,7 @@ function BookingDetails({
 
   return (
     <>
+      {justBooked && !cancelled && !past && <Confetti />}
       <article className="card ticket" aria-labelledby="booking-heading">
         <div className={`ticket__band ticket__band--${band.cls}`} data-testid="booking-status">
           {band.icon}
@@ -165,6 +166,8 @@ function BookingDetails({
               ? `Cancelled — this time has been released for other customers. Nothing to pay.`
               : `${b.service.name} with our technician · ${b.durationMin} minutes`}
           </p>
+
+          <div className="ticket__perf" aria-hidden="true" />
 
           <dl className="details">
             <div><dt>Service</dt><dd>{b.service.name}</dd></div>
@@ -205,6 +208,32 @@ function BookingDetails({
         </section>
       )}
     </>
+  );
+}
+
+/** One-off celebratory burst on a fresh confirmation. Decorative only; off under reduced motion. */
+const CONFETTI_COLOURS = ["#e30047", "#7c3aed", "#f59e0b", "#0d9488", "#0284c7", "#65a30d"];
+function Confetti() {
+  const [show, setShow] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setShow(false), 3600);
+    return () => clearTimeout(t);
+  }, []);
+  if (!show) return null;
+  return (
+    <div className="confetti" aria-hidden="true">
+      {Array.from({ length: 36 }, (_, i) => {
+        const x = ((i * 37) % 100) - 50; // spread across -50..50 vw-ish units
+        const style = {
+          "--x": `${x * 1.1}vw`,
+          "--r": `${(i * 47) % 360}deg`,
+          "--d": `${(i % 9) * 70}ms`,
+          "--h": `${55 + ((i * 13) % 35)}vh`,
+          "--c": CONFETTI_COLOURS[i % CONFETTI_COLOURS.length],
+        } as React.CSSProperties;
+        return <span key={i} className={i % 3 === 0 ? "confetti__dot" : undefined} style={style} />;
+      })}
+    </div>
   );
 }
 

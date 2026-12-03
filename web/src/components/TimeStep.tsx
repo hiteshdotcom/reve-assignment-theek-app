@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { CalendarX, Clock, Globe, RefreshCw, TriangleAlert } from 'lucide-react';
 import type { Slot } from '../api.ts';
 import { dayKey, fmtDay, fmtTime, localTimeHint, relativeDay } from '../format.ts';
@@ -86,19 +87,20 @@ export function TimeStep({ slots, refreshing, selectedId, flashId, onSelect, onR
         </p>
       )}
       <div className="days">
-        {[...days.entries()].map(([key, daySlots]) => {
+        {[...days.entries()].map(([key, daySlots], di) => {
           const rel = relativeDay(daySlots[0].startsAt);
           const labelId = `day-${key}`;
           return (
-            <div key={key} role="group" aria-labelledby={labelId}>
+            <div key={key} role="group" aria-labelledby={labelId} className={`day day--${di % 3}`} style={{ "--i": di } as CSSProperties}>
               <p className="day__label" id={labelId}>
                 <span className="day__rel">{rel ?? fmtDay(daySlots[0].startsAt).split(',')[0]}</span>
                 <span className="day__date">{rel ? fmtDay(daySlots[0].startsAt) : fmtDay(daySlots[0].startsAt).split(', ')[1]}</span>
               </p>
               <div className="day__slots">
-                {daySlots.map((s) => (
+                {daySlots.map((s, j) => (
                   <button
                     key={s.id}
+                    style={{ "--j": j } as CSSProperties}
                     type="button"
                     className={`slot ${flashId === s.id ? 'slot--flash' : ''}`}
                     aria-pressed={s.id === selectedId}

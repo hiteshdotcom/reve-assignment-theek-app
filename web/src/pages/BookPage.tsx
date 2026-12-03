@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarCheck, ShieldCheck, Undo2 } from 'lucide-react';
+import { CalendarCheck, Check, ShieldCheck, Undo2 } from 'lucide-react';
 import { ApiError, api, newIdempotencyKey, type Service, type Slot } from '../api.ts';
 import { fmtDayRel, fmtRange, formatINR } from '../format.ts';
 import { navigate } from '../router.ts';
@@ -244,21 +244,28 @@ export function BookPage() {
   };
 
   return (
-    <main id="main" className="page">
-      <div className="hero">
-        <span className="eyebrow">Phone &amp; laptop repair</span>
-        <h1 className="hero__title">Book a repair check in under a minute.</h1>
-        <p className="hero__lede">
-          Pick what needs fixing, see the times that are actually open, then leave just your name and email. No account,
-          no payment now.
-        </p>
-        <ul className="assurances" aria-label="Booking promises">
-          <li><CalendarCheck size={17} strokeWidth={2} aria-hidden="true" />Instant confirmation</li>
-          <li><Undo2 size={17} strokeWidth={2} aria-hidden="true" />Free cancellation</li>
-          <li><ShieldCheck size={17} strokeWidth={2} aria-hidden="true" />Fixed diagnosis fee</li>
-        </ul>
+    <main id="main" className="flow">
+      <div className="flow-hero">
+        <div className="flow-hero__bg" aria-hidden="true"><span /><span /></div>
+        <div className="flow-hero__inner">
+          <div className="hero">
+            <span className="eyebrow">Phone &amp; laptop repair</span>
+            <h1 className="hero__title">Book a repair check in under a minute.</h1>
+            <p className="hero__lede">
+              Pick what needs fixing, see the times that are actually open, then leave just your name and email. No account,
+              no payment now.
+            </p>
+            <ul className="assurances" aria-label="Booking promises">
+              <li><CalendarCheck size={17} strokeWidth={2} aria-hidden="true" />Instant confirmation</li>
+              <li><Undo2 size={17} strokeWidth={2} aria-hidden="true" />Free cancellation</li>
+              <li><ShieldCheck size={17} strokeWidth={2} aria-hidden="true" />Fixed diagnosis fee</li>
+            </ul>
+          </div>
+          <Progress states={ORDER.map(stateOf)} />
+        </div>
       </div>
 
+      <div className="page flow__body">
       <div className="layout">
         <div className="card">
           <StepSection
@@ -347,6 +354,37 @@ export function BookPage() {
 
         <Summary service={service} slot={slot} />
       </div>
+      </div>
     </main>
+  );
+}
+
+const STEP_LABELS = ['Repair', 'Time', 'Details'];
+
+/**
+ * Visual progress tracker in the header. Purely decorative for assistive tech (aria-hidden):
+ * each step heading already announces "Step n of 3" and its done state.
+ */
+function Progress({ states }: { states: StepState[] }) {
+  const current = Math.max(0, states.indexOf('active'));
+  const done = states.filter((s) => s === 'done').length;
+  const pct = Math.min(100, (done / (states.length - 1)) * 100);
+  return (
+    <div className="progress-x" aria-hidden="true" data-testid="progress">
+      <p className="progress-x__text">
+        Step {current + 1} of {states.length} <span>· {STEP_LABELS[current]}</span>
+      </p>
+      <div className="progress-x__track">
+        <span className="progress-x__fill" style={{ "--p": pct } as React.CSSProperties} />
+        <ol className="progress-x__steps">
+          {states.map((s, i) => (
+            <li key={STEP_LABELS[i]} className={`progress-x__step progress-x__step--${s}`}>
+              <span className="progress-x__dot">{s === 'done' ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
+              <span className="progress-x__label">{STEP_LABELS[i]}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
   );
 }

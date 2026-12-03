@@ -9,7 +9,13 @@ test.beforeEach(async ({ request }) => {
 
 async function axe(page: Page, label: string) {
   // Let entry fades / colour transitions settle so contrast is measured on the final colours.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+  // Wait for finite entry animations only; looping ones (pulse rings, sweeps) never finish, so cap the wait.
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))),
+      new Promise((r) => setTimeout(r, 2500)),
+    ]),
+  );
   await page.waitForTimeout(250);
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   const summary = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
@@ -268,5 +274,52 @@ test('copy link button copies the private link', async ({ browser, request, brow
   await page.getByTestId('copy-link').click();
   await expect(page.getByTestId('copy-link')).toHaveText('Link copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`http://localhost:4173/b/${res.token}`);
+  await ctx.close();
+});
+
+test('progress tracker follows the steps; a fresh booking gets a confetti burst', async ({ page, request }) => {
+  const [first] = await slotsApi(request);
+  await page.goto('/book');
+  const tracker = page.getByTestId('progress');
+  await expect(tracker).toHaveAttribute('aria-hidden', 'true'); // headings already announce "Step n of 3"
+  await expect(tracker).toContainText('Step 1 of 3');
+  await chooseService(page);
+  await expect(tracker).toContainText('Step 2 of 3');
+  await expect(tracker.locator('.progress-x__step--done')).toHaveCount(1);
+  await chooseSlot(page, first.id);
+  await expect(tracker).toContainText('Step 3 of 3');
+  await expect(tracker.locator('.progress-x__step--done')).toHaveCount(2);
+  await fillDetails(page);
+  await page.getByTestId('confirm-booking').click();
+  await expect(page.getByTestId('booking-status')).toBeVisible();
+  const confetti = page.locator('.confetti');
+  await expect(confetti).toHaveAttribute('aria-hidden', 'true');
+  await expect(confetti).toBeAttached();
+  await expect(confetti).not.toBeAttached({ timeout: 6000 }); // removes itself
+  // Opening the same link later (not fresh) shows no confetti.
+  await page.reload();
+  await expect(page.getByTestId('booking-status')).toBeVisible();
+  await expect(page.locator('.confetti')).toHaveCount(0);
+});
+
+test('reduced motion: no tracker pulse, no slot stagger, no confetti', async ({ browser, request }) => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', baseURL: 'http://localhost:4173', timezoneId: 'Asia/Kolkata' });
+  const page = await ctx.newPage();
+  const [first] = await slotsApi(request);
+  await page.goto('/book');
+  await chooseService(page);
+  const names = await page.evaluate(() =>
+    ['.progress-x', '.flow .slot', '.flow .day', '.flow .layout > .card'].map((s) => getComputedStyle(document.querySelector(s)!).animationName),
+  );
+  expect(names).toEqual(['none', 'none', 'none', 'none']);
+  const ring = await page.locator('.progress-x__step--active .progress-x__dot').evaluate((el) => getComputedStyle(el, '::after').animationName);
+  expect(ring).toBe('none');
+  await chooseSlot(page, first.id);
+  await fillDetails(page);
+  await page.getByTestId('confirm-booking').click();
+  await expect(page.getByTestId('booking-status')).toBeVisible();
+  await expect(page.locator('.confetti')).toBeHidden();
+  const ticket = await page.locator('.manage > *').first().evaluate((el) => getComputedStyle(el).animationName);
+  expect(ticket).toBe('none');
   await ctx.close();
 });

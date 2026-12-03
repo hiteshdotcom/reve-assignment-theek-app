@@ -2,7 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DB } from './db.ts';
-import { resetAndSeed } from './seed.ts';
+import { resetAndSeed, topUpSlots } from './seed.ts';
 import {
   AppError, cancelBooking, createBooking, getBooking, listServices, listSlots,
   parseBookingInput, parseIdempotencyKey,
@@ -65,6 +65,7 @@ export function createApp(opts: AppOptions) {
   });
 
   app.get('/api/slots', (_req, res) => {
+    topUpSlots(db, now()); // no-op unless a day has expired
     res.json(listSlots(db, now()));
   });
 

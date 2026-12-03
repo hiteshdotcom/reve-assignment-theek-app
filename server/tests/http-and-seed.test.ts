@@ -8,7 +8,7 @@ import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { openDb } from '../db.ts';
-import { seedIfEmpty, resetAndSeed, SERVICES } from '../seed.ts';
+import { seedIfEmpty, resetAndSeed, topUpSlots, SERVICES } from '../seed.ts';
 import { createApp } from '../app.ts';
 import { book, confirmedCount, customer, getJson, startServer, SECRET } from './helpers.ts';
 
@@ -102,6 +102,31 @@ describe('seeding', () => {
     assert.deepEqual(services.map((s: any) => [s.id, s.price_paise, s.duration_min]), SERVICES.map((s) => [s.id, s.pricePaise, s.durationMin]));
     assert.deepEqual(SERVICES.map((s) => [s.pricePaise, s.durationMin]), [[29900, 30], [49900, 30]]);
     assert.equal(resetAndSeed(db, now).seededSlots, 6);
+    db.close();
+  });
+});
+
+describe('rolling availability', () => {
+  const upcomingDays = (db: ReturnType<typeof openDb>, now: Date) =>
+    [...new Set((db.prepare('SELECT starts_at FROM slots WHERE starts_at > ? ORDER BY starts_at').all(now.toISOString()) as Array<{ starts_at: string }>)
+      .map((r) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(r.starts_at))))];
+
+  test('an expired day is replaced by the next one; existing appointments stay as they are', () => {
+    const db = openDb(':memory:');
+    const setup = new Date('2026-12-02T06:00:00Z'); // seeds 3, 4 and 5 Dec
+    seedIfEmpty(db, setup);
+    assert.equal(topUpSlots(db, setup).addedSlots, 0, 'nothing to add straight after setup');
+    const before = db.prepare('SELECT * FROM slots ORDER BY id').all();
+
+    const nextDay = new Date('2026-12-03T18:40:00Z'); // 00:10 IST on 4 Dec
+    assert.equal(topUpSlots(db, nextDay).addedSlots, 2);
+    assert.equal(topUpSlots(db, nextDay).addedSlots, 0, 'running again adds nothing');
+    assert.deepEqual(upcomingDays(db, nextDay), ['2026-12-04', '2026-12-05', '2026-12-06']);
+    assert.deepEqual(db.prepare('SELECT * FROM slots ORDER BY id LIMIT 6').all(), before);
+
+    const muchLater = new Date('2027-01-10T06:00:00Z'); // everything has expired
+    assert.equal(topUpSlots(db, muchLater).addedSlots, 6);
+    assert.deepEqual(upcomingDays(db, muchLater), ['2027-01-11', '2027-01-12', '2027-01-13']);
     db.close();
   });
 });

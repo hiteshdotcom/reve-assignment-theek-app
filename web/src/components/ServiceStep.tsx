@@ -39,7 +39,7 @@ export function ServiceStep({
             <button
               key={s.id}
               type="button"
-              className="service"
+              className={`service service--${s.id}`}
               aria-pressed={selected}
               onClick={() => onSelect(s.id)}
               data-testid={`service-${s.id}`}

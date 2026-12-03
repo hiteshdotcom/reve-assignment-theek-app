@@ -78,3 +78,30 @@ export function resetAndSeed(db: DB, now: Date = new Date()): { seededSlots: num
   db.exec('DELETE FROM bookings; DELETE FROM slots;');
   return seedIfEmpty(db, now);
 }
+
+const istDay = (d: Date) => new Date(d.getTime() + IST_OFFSET_MIN * 60_000).toISOString().slice(0, 10);
+
+/**
+ * Keeps three days of upcoming appointments on the calendar after the first-setup seed starts to expire.
+ * Only adds whole days that have no appointments yet, so existing slots and bookings are never touched
+ * and nothing can overlap. Safe to run from several processes at once (starts_at is UNIQUE).
+ */
+export function topUpSlots(db: DB, now: Date = new Date()): { addedSlots: number } {
+  const rows = db.prepare('SELECT starts_at FROM slots WHERE starts_at > ?').all(now.toISOString()) as Array<{ starts_at: string }>;
+  const days = new Set(rows.map((r) => istDay(new Date(r.starts_at))));
+  const insert = db.prepare('INSERT OR IGNORE INTO slots (starts_at, ends_at) VALUES (?, ?)');
+  let addedSlots = 0;
+  for (let offset = 1; days.size < SEED_PLAN.length; offset++) {
+    const day = istDay(istWallClockToUtc(now, offset, 12, 0));
+    if (days.has(day)) continue;
+    days.add(day);
+    // The pattern depends only on the date, so every process picks the same times.
+    const { times } = SEED_PLAN[(Date.parse(day) / 86_400_000) % SEED_PLAN.length];
+    for (const [h, m] of times) {
+      const start = istWallClockToUtc(now, offset, h, m);
+      const end = new Date(start.getTime() + SLOT_MINUTES * 60_000);
+      addedSlots += Number(insert.run(start.toISOString(), end.toISOString()).changes);
+    }
+  }
+  return { addedSlots };
+}

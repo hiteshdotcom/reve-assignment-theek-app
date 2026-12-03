@@ -32,7 +32,7 @@ npm run record         # re-records docs/recordings/*.webm and docs/screenshots/
 npm run typecheck
 ```
 
-The seeded appointments are relative to the day you seed. If they have expired, run `npm run db:reset`.
+Those six are created once. As days pass, the server adds the next day (two appointments) so three days of upcoming times are always listed; existing bookings are untouched.
 
 ## Deploying (Render)
 
